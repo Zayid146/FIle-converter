@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Extension Converter</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .converter-box {
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        h2 { margin-top: 0; }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            color: #aaaaaa;
+        }
+        select, input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            background-color: #2a2a2a;
+            color: white;
+            box-sizing: border-box;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .controls .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #6200ea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover { background-color: #7c4dff; }
+        #status {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #03dac6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="converter-box">
+    <h2>File Converter</h2>
+    
+    <div class="form-group">
+        <label for="fileInput">Upload File</label>
+        <input type="file" id="fileInput">
+    </div>
+
+    <div class="controls">
+        <div class="form-group">
+            <label for="formatFrom">From</label>
+            <select id="formatFrom">
+                <option value="txt">TXT</option>
+                <option value="csv">CSV</option>
+                <option value="json">JSON</option>
+                <option value="xlsx">XLSX (Mock)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="formatTo">To</label>
+            <select id="formatTo">
+                <option value="json">JSON</option>
+                <option value="csv">CSV</option>
+                <option value="txt">TXT</option>
+                <option value="pdf">PDF (Mock)</option>
+            </select>
+        </div>
+    </div>
+
+    <button onclick="convertFile()">Convert & Download</button>
+    <div id="status"></div>
+</div>
+
+<script>
+    function convertFile() {
+        const fileInput = document.getElementById('fileInput');
+        const formatFrom = document.getElementById('formatFrom').value;
+        const formatTo = document.getElementById('formatTo').value;
+        const status = document.getElementById('status');
+
+        if (!fileInput.files.length) {
+            status.textContent = "Please upload a file first!";
+            status.style.color = "#cf6679";
+            return;
+        }
+
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+
+        status.textContent = "Converting...";
+        status.style.color = "#03dac6";
+
+        reader.onload = function(e) {
+            const content = e.target.result;
+            let outputContent = "";
+            let mimeType = "text/plain";
+
+            // --- Client-Side Conversion Logic ---
+            try {
+                if (formatFrom === 'txt' && formatTo === 'json') {
+                    // Simple TXT to JSON (splits by lines)
+                    const lines = content.split('\n').filter(line => line.trim() !== '');
+                    outputContent = JSON.stringify({ data: lines }, null, 2);
+                    mimeType = "application/json";
+                } 
+                else if (formatFrom === 'txt' && formatTo === 'csv') {
+                    // Simple TXT to CSV (assumes space/tab separated -> comma)
+                    const lines = content.split('\n');
+                    outputContent = lines.map(line => line.trim().replace(/\s+/g, ',')).join('\n');
+                    mimeType = "text/csv";
+                }
+                else {
+                    // Catch-all for unsupported client-side stuff (like XLSX to PDF)
+                    status.textContent = `Error: ${formatFrom.toUpperCase()} to ${formatTo.toUpperCase()} requires a backend server.`;
+                    status.style.color = "#cf6679";
+                    return;
+                }
+
+                // Trigger Download
+                downloadFile(outputContent, `converted_file.${formatTo}`, mimeType);
+                status.textContent = "Conversion successful! Downloading...";
+
+            } catch (err) {
+                status.textContent = "Error parsing file.";
+                status.style.color = "#cf6679";
+            }
+        };
+
+        reader.readAsText(file);
+    }
+
+    function downloadFile(content, fileName, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>
